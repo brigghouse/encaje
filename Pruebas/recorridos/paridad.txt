@@ -1,0 +1,10 @@
+abre
+captura inicio
+toca inicio.porque
+captura por que
+abre
+toca inicio.ajustes
+captura ajustes
+abre
+toca inicio.empezar
+captura ganas

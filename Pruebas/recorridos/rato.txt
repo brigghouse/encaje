@@ -1,0 +1,17 @@
+abre -limpio -fijo -segundos 25
+toca inicio.empezar
+toca ganas.seguir
+espera pieza.0
+toca juego.pista
+fondo 3
+espera pieza.0
+memoria
+toca juego.pista
+captura a medias
+aspecto dark
+captura a medias oscuro
+espera juego.terminar
+toca juego.terminar
+toca ganas.seguir
+espera fin.cifras
+captura fin
