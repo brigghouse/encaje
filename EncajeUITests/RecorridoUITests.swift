@@ -87,9 +87,29 @@ final class RecorridoUITests: XCTestCase {
     }
 
     func testLetraEnorme() {
-        let app = lanzar("-ejemplo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL")
+        let app = lanzar("-ejemplo", "-segundos", "6", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL")
         XCTAssertTrue(que(app, "inicio.empezar").waitForExistence(timeout: 30)); foto("grande inicio")
         toca(app, "inicio.empezar"); foto("grande ganas"); toca(app, "ganas.seguir"); sleep(1); foto("grande juego")
+        XCTAssertTrue(que(app, "juego.terminar").waitForExistence(timeout: 20)); foto("grande juego acabado")
+        toca(app, "juego.terminar"); toca(app, "ganas.seguir")
+        XCTAssertTrue(que(app, "fin.cifras").waitForExistence(timeout: 10)); foto("grande fin")
+    }
+
+    /// La acción de Atajos llega con Ajustes abierto, que es donde se deja al ir a crearla.
+    func testAtajoConAjustesAbierto() {
+        let app = lanzar("-atajo", "30")
+        toca(app, "inicio.ajustes")
+        XCTAssertTrue(que(app, "ajustes.borrar").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.sliders["ganas.barra"].waitForExistence(timeout: 60), "El atajo no empieza el rato")
+    }
+
+    /// La acción de Atajos llega con el resultado del rato anterior en pantalla: empieza otro.
+    func testAtajoConElResultadoEnPantalla() {
+        let app = lanzar("-segundos", "1", "-atajo", "90")
+        toca(app, "inicio.empezar"); toca(app, "ganas.seguir"); toca(app, "juego.terminar"); toca(app, "ganas.seguir")
+        XCTAssertTrue(que(app, "fin.cifras").waitForExistence(timeout: 10))
+        XCTAssertEqual(que(app, "fin.cifras").label, "De 5 a 5")
+        XCTAssertTrue(app.sliders["ganas.barra"].waitForExistence(timeout: 110), "El atajo no empieza otro rato")
     }
 
     /// Las capturas de la ficha. Solo las hace el flujo `capturas`.

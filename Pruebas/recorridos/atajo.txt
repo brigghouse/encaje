@@ -1,0 +1,7 @@
+abre -limpio -fijo -atajo 40
+toca inicio.ajustes
+espera ajustes.borrar
+espera ganas.barra
+toca ganas.seguir
+espera pieza.0
+captura rato desde ajustes

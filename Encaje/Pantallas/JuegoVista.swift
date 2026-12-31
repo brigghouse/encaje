@@ -29,7 +29,11 @@ struct JuegoVista: View {
     let seguir: () -> Void
     let terminar: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var letra
     @Environment(\.accessibilityReduceMotion) private var quieto
+    @Environment(\.scenePhase) private var escena
+    /// iOS lo suelta también cuando corta el gesto (una llamada, el centro de control), sin avisar con `onEnded`.
+    @GestureState private var dedo: Int?
     @State private var arrastre: (id: Int, punto: CGPoint)?
     @State private var toques = 0
 
@@ -51,6 +55,9 @@ struct JuegoVista: View {
             }
             pie.padding(.horizontal, 24).padding(.vertical, 16)
         }
+        .onChange(of: dedo) { _, d in if d == nil { Task { devolver() } } }
+        .onChange(of: escena) { _, e in if e != .active { devolver() } }
+        .onChange(of: partida.completa) { _, si in if si { AccessibilityNotification.Announcement("\(figura.id), completa").post() } }
         .sensoryFeedback(.impact(weight: .medium), trigger: partida.puestas.count)
         .sensoryFeedback(.selection, trigger: toques)
         .sensoryFeedback(.success, trigger: partida.completa) { _, si in si }
@@ -72,7 +79,9 @@ struct JuegoVista: View {
             Text("Arrastra las piezas. Un toque las gira.").font(.subheadline).foregroundStyle(Color.suave)
                 .multilineTextAlignment(.center).dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .opacity(partida.puestas.isEmpty && !acabado ? 1 : 0).accessibilityHidden(!partida.puestas.isEmpty)
-            HStack(spacing: 12) {
+            // Con letra grande no caben al lado.
+            let fila = letra.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+            fila {
                 Button("Pista") { mover { _ = partida.pista() } }.buttonStyle(BotonLleno(principal: false)).accessibilityIdentifier("juego.pista")
                 if acabado { Button("Terminar", action: terminar).buttonStyle(BotonLleno()).accessibilityIdentifier("juego.terminar") }
             }
@@ -80,6 +89,8 @@ struct JuegoVista: View {
         }
     }
 
+    /// La pieza que se quedó en el aire vuelve a la mesa: si no, bloquearía a las demás.
+    private func devolver() { if arrastre != nil { mover { arrastre = nil } } }
     private func mover(_ f: () -> Void) { if quieto { f() } else { withAnimation(.snappy(duration: 0.25), f) } }
 
     private func centro(_ p: Pieza, _ m: Medidas, _ t: CGSize) -> CGPoint {
@@ -105,6 +116,8 @@ struct JuegoVista: View {
             .gesture(arrastrar(p.id, f, m))
             .accessibilityElement()
             .accessibilityLabel(nombre)
+            .accessibilityValue("\(f.ancho) de ancho, \(f.alto) de alto")
+            .accessibilityHint(puesta ? "Un toque la devuelve a la mesa" : "Un toque la gira")
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("pieza.\(p.id)")
             .accessibilityAction(named: "Colocar en su sitio") { partida.pista(p.id) }
@@ -118,6 +131,7 @@ struct JuegoVista: View {
 
     private func arrastrar(_ id: Int, _ f: Forma, _ m: Medidas) -> some Gesture {
         DragGesture(minimumDistance: 6, coordinateSpace: .named("mesa"))
+            .updating($dedo) { _, d, _ in d = id }
             .onChanged { v in
                 if arrastre?.id == id { arrastre = (id, v.location); return }
                 guard !partida.completa, arrastre == nil else { return }
