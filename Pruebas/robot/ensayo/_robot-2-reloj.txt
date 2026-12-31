@@ -9,7 +9,7 @@ programado Aviso de ensayo
 sistema com.apple.Preferences
 hora 22:29
 captura llega
-espera Aviso de ensayo
+llegado Aviso de ensayo
 vuelve
 toca Mirar fecha
 dias 2

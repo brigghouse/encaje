@@ -147,7 +147,9 @@ def acaba(app):
     guiones = "codigo/Pruebas/recorridos"
     if os.environ.get("SOLO", "").startswith("_robot"):
         with fase("compilar la app de ensayo"): app = ensayo()
-        guiones = Path(__file__).parent / "ensayo"
+        guiones = Path(__file__).parent / "ensayo"; Path("salida").mkdir(exist_ok=True)      # con qué trabaja iOS por su cuenta y qué ocupa: para afinar SOBRA
+        Path("salida/servicios.txt").write_text("\n\n".join(manda("bash", "-c", x, exige=False) for x in (f"xcrun simctl spawn {e['udid']} launchctl list",
+            "ps -Aro time,%cpu,rss,comm | grep -i simruntime | sed 's#/Library/Developer.*RuntimeRoot##' | sort -rn | head -90", f"cd '{SETS / e['udid']}' && du -m data 2>/dev/null | sort -rn | head -40")))
     with fase("instalar la app"):
         for i in range(3):      # recién encendido, iOS a veces no está listo para instalar
             try: sim("install", e["udid"], app); break

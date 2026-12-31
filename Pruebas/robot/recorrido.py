@@ -5,6 +5,7 @@
     permiso camera quita | aviso Título = Texto | escena nombre (foto delante de la cámara) | fichero nombre (en Archivos) | gira landscape_left | url https://...
     icono Nombre (toca el icono en la pantalla de inicio) | sistema com.apple.x (abre una app de Apple) | vuelve (trae la app delante)
     hora 22:29 (adelanta el reloj: los avisos programados llegan solos) | dias 3 | programado Texto (hay un aviso pendiente que lo dice)
+    llegado Texto (el aviso ya ha llegado: iOS lo apunta, y `hora` le hace una foto en cuanto cambia la pantalla)
     registro Texto (la app lo ha escrito en el registro: vibración, llamadas) | toca @x,y (un punto) | mira (apunta lo que se ve)
     red quita (ningún servidor contesta) | red da | accesible (mide contraste, zonas de toque y textos cortados, también con la letra máxima)
 """
@@ -41,10 +42,10 @@ def pon_red(hay):
     raise RuntimeError(f"la red sigue contestando: {r.stderr[-200:]}")
 
 
-def pendientes(s):
-    """Textos de los avisos que la app ha dejado programados y aún no han llegado."""
+def avisos(s, cuales="Pending"):
+    """Textos de los avisos que la app ha dejado programados y aún no han llegado (Pending) o de los que ya han llegado (Delivered)."""
     raiz = Path.home() / f"Library/Developer/CoreSimulator/Devices/{s.u}/data/Library/UserNotifications"; sal = []
-    for f in raiz.glob("**/PendingNotifications.plist"):
+    for f in raiz.glob(f"**/{cuales}Notifications.plist"):
         try: d = plistlib.loads(f.read_bytes())
         except Exception: continue
         sal += [x for x in d.get("$objects", []) if isinstance(x, str)] if isinstance(d, dict) else [str(d)]
@@ -195,11 +196,25 @@ def _haz(s, orden, todo, a, b, idioma, escenas):
     elif orden == "mira": return " · ".join(f"{x.tipo[:8]}:{x.nombre[:30]}@{x.centro[0]:.0f},{x.centro[1]:.0f}" for x in s.nodos() if x.nombre and s.visible(x))[:1800]
     elif orden == "hora":
         h, m = (int(x) for x in todo.split(":")); d = datetime.now().replace(hour=h, minute=m, second=50)
-        pon_reloj(d if d > datetime.now() else d + timedelta(days=1)); time.sleep(15 * LENTO); s.quieto(4)
+        pon_reloj(d if d > datetime.now() else d + timedelta(days=1)); habia, antes, t, n = avisos(s, "Delivered"), s.huella(), time.monotonic(), 0
+        while time.monotonic() - t < 15 + 15 * LENTO:      # el aviso se ve unos segundos arriba: se le hace una foto en cuanto cambia la pantalla
+            h = s.huella()
+            if h != antes and n < 3: n += 1; s.foto(f"cambia a las {todo} {n}")
+            antes = h
+            if avisos(s, "Delivered") != habia: s.foto(f"aviso llegado {todo}"); break
+            time.sleep(.3)
+        s.quieto(4)
     elif orden == "dias": pon_reloj(datetime.now() + timedelta(days=int(todo))); time.sleep(2)
     elif orden == "programado":
-        hay = pendientes(s)
+        hay = avisos(s)
         if not any(todo.lower() in x.lower() for x in hay): raise RuntimeError(f"ningún aviso pendiente dice «{todo}»; hay: {hay[:20]}")
+    elif orden == "llegado":
+        fin = time.monotonic() + 15 * LENTO
+        while True:
+            hay = avisos(s, "Delivered")
+            if any(todo.lower() in x.lower() for x in hay): break
+            if time.monotonic() > fin: raise RuntimeError(f"no ha llegado ningún aviso que diga «{todo}»; hay: {hay[:20]}")
+            time.sleep(1)
     elif orden == "registro":
         r = s.simctl("spawn", s.u, "log", "show", "--last", "3m", "--info", "--debug", "--style", "compact", "--predicate", f'process == "{s.proceso()}"', plazo=120)
         n = sum(todo.lower() in x.lower() for x in r.stdout.splitlines())
