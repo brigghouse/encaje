@@ -67,14 +67,15 @@ struct JuegoVista: View {
                 }
             }
         } else {
+            VStack(spacing: 10) {
+            // La ayuda guarda siempre su sitio: al desaparecer no se mueve el tablero.
+            Text("Arrastra las piezas. Un toque las gira.").font(.subheadline).foregroundStyle(Color.suave)
+                .multilineTextAlignment(.center).dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .opacity(partida.puestas.isEmpty && !acabado ? 1 : 0).accessibilityHidden(!partida.puestas.isEmpty)
             HStack(spacing: 12) {
                 Button("Pista") { mover { _ = partida.pista() } }.buttonStyle(BotonLleno(principal: false)).accessibilityIdentifier("juego.pista")
                 if acabado { Button("Terminar", action: terminar).buttonStyle(BotonLleno()).accessibilityIdentifier("juego.terminar") }
             }
-            .overlay(alignment: .top) {
-                if partida.puestas.isEmpty, !acabado {
-                    Text("Arrastra las piezas. Un toque las gira.").font(.subheadline).foregroundStyle(Color.suave).offset(y: -28)
-                }
             }
         }
     }
@@ -173,12 +174,12 @@ private struct Medidas {
         let arriba = t.height * 0.56
         lado = max(1, min((t.width - 48) / CGFloat(max(f.ancho, 6)), (arriba - 32) / CGFloat(f.alto)))
         origen = CGPoint(x: (t.width - lado * CGFloat(f.ancho)) / 2, y: 16 + (arriba - 32 - lado * CGFloat(f.alto)) / 2)
-        columnas = n <= 6 ? 3 : 4
+        columnas = n <= 4 ? 2 : (n <= 6 ? 3 : 4)
         let filas = max(1, (n + columnas - 1) / columnas)
         techo = arriba
         paso = CGSize(width: (t.width - 24) / CGFloat(columnas), height: (t.height - arriba - 24) / CGFloat(filas))
         // La pieza más larga tiene cinco cuadros: que quepa en su hueco girada de cualquier forma.
-        ladoMesa = max(1, min(lado * 0.7, min(paso.width, paso.height) / 4.4))
+        ladoMesa = max(1, min(lado * 0.8, min(paso.width, paso.height) / 4.4))
     }
     func hueco(_ i: Int) -> CGPoint {
         CGPoint(x: 12 + paso.width * (CGFloat(i % columnas) + 0.5), y: techo + paso.height * (CGFloat(i / columnas) + 0.5))
