@@ -7,7 +7,7 @@ struct PorQueVista: View {
                 Text("Por qué un puzle").font(.titulo(.largeTitle)).accessibilityAddTraits(.isHeader)
                 parte("Las ganas se alimentan de imágenes",
                       "Cuando te apetece algo, sueles imaginártelo. Una teoría sobre el deseo dice que esas imágenes lo mantienen vivo y lo hacen crecer.",
-                      "Kavanagh, Andrade y May, Psychological Review, 2005", "https://doi.org/10.1037/0033-295X.112.2.446")
+                      "Kavanagh, Andrade y May, Psychological Review, 2005", "https://eprints.whiterose.ac.uk/id/eprint/509/")
                 parte("El cerebro tiene poco sitio para imaginar",
                       "Imaginar y encajar piezas usan la misma memoria visual, que es pequeña. Si la ocupas girando formas, queda menos para imaginar lo otro.", nil, nil)
                 parte("Se ha probado fuera del laboratorio",
