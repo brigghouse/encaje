@@ -20,6 +20,7 @@ struct AjustesVista: View {
                 } header: { Text("Con otras apps") }
                 Section("Privacidad") { Text("Sin cuenta, sin anuncios y sin conexión. Lo que apuntas se queda en este iPhone.") }
                 Section {
+                    if let u = URL(string: "https://brigghouse.github.io/encaje/privacidad.html") { Link("Política de privacidad", destination: u) }
                     if let u = URL(string: "mailto:ian@brighousesec.com?subject=Encaje") { Link("Escribirnos", destination: u) }
                     Button("Borrar lo apuntado", role: .destructive) { preguntar = true }.accessibilityIdentifier("ajustes.borrar")
                 }
