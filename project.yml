@@ -1,0 +1,87 @@
+# Proyecto de Xcode de Encaje. Se genera con `xcodegen generate`; el .xcodeproj no se guarda en git.
+name: Encaje
+
+options:
+  bundleIdPrefix: com.brighouse
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: es
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ZNF83S4FSD
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+    SWIFT_EMIT_LOC_STRINGS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+packages:
+  Nucleo:
+    path: Paquetes/Nucleo
+
+targets:
+  Encaje:
+    type: application
+    platform: iOS
+    sources:
+      - path: Encaje
+    dependencies:
+      - package: Nucleo
+        product: Nucleo
+    info:
+      path: Encaje/Info.plist
+      properties:
+        CFBundleDisplayName: Encaje
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es]
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: com.brighouse.encaje
+        PRODUCT_NAME: Encaje
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+
+  EncajeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: EncajeUITests
+    dependencies:
+      - target: Encaje
+    info:
+      path: EncajeUITests/Info.plist
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: com.brighouse.encaje.uitests
+        TEST_TARGET_NAME: Encaje
+
+schemes:
+  Encaje:
+    build:
+      targets:
+        Encaje: all
+        EncajeUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - EncajeUITests
+    archive:
+      config: Release
