@@ -49,7 +49,6 @@ public struct Figura: Identifiable, Hashable, Sendable {
         alto = filas.count
     }
 
-    /// De menos a más cuadros: las primeras se resuelven antes.
     public static let todas: [Figura] = [
         Figura("Taza", ["#### ", "#####", "#####", "#### "]),
         Figura("Casa", ["  #  ", " ### ", "#####", "#####", "#####"]),
@@ -63,6 +62,18 @@ public struct Figura: Identifiable, Hashable, Sendable {
         Figura("Gato", ["#   #", "#####", "#####", "#####", " ### ", "#####"]),
         Figura("Paraguas", ["  ##  ", " #### ", "######", "######", "  ##  ", "  ##  ", " ###  "]),
         Figura("Montaña", ["   #  ", "  ### ", " #####", "######", "######", "######"]),
+        Figura("Pato", [" ##   ", "###   ", " ## ##", " #####", " #### "]),
+        Figura("Cohete", ["  #  ", " ### ", " ### ", " ### ", "#####", "#   #"]),
+        Figura("Sombrero", [" #### ", " #### ", " #### ", "######"]),
+        Figura("Bota", ["###   ", "###   ", "###   ", "##### ", "######"]),
+        Figura("Elefante", [" #### ", "######", "######", "# ####", "# #  #"]),
+        Figura("Avión", ["  ##  ", "  ##  ", "######", "######", "  ##  ", " #### "]),
+        Figura("Tulipán", ["# # #", "#####", "#####", " ### ", "  #  ", "  #  "]),
+        Figura("Copa", ["#####", "#####", " ### ", "  #  ", "  #  ", " ### "]),
+        Figura("Castillo", ["# ## #", "######", "######", "##  ##", "##  ##"]),
+        Figura("Perro", ["##    ", "###  #", " #####", " #### ", " #  # "]),
+        Figura("Camión", ["####  ", "####  ", "######", "######", " #  # "]),
+        Figura("Dinosaurio", ["   ###", "   ###", "#  ## ", "##### ", " #### ", " #  # "]),
     ]
 }
 

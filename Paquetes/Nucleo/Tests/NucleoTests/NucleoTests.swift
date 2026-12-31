@@ -81,9 +81,33 @@ func pegadas(_ c: Set<Celda>) -> Bool {
 @Test func noRepiteFigurasHastaVerlasTodas() {
     var r = Registro(), d = Dado(s: 1)
     let n = Figura.todas.count
-    let una = (0..<n).map { _ in r.siguienteFigura(con: &d).id }
+    let una = (0..<n).map { r.siguienteFigura(primera: $0 % 3 == 0, con: &d).id }
     #expect(Set(una).count == n)
-    #expect(r.siguienteFigura(con: &d).id != una.last)
+    #expect(r.siguienteFigura(primera: true, con: &d).id != una.last)
+}
+
+@Test func laPrimeraDelRatoEsPequena() {
+    let tamanos = Figura.todas.map(\.celdas.count).sorted(), tercio = tamanos[tamanos.count / 3]
+    #expect(Set(Figura.todas.map(\.id)).count == Figura.todas.count)
+    for s in 0..<60 {
+        var d = Dado(s: UInt64(s)), r = Registro()
+        let a = r.siguienteFigura(primera: true, con: &d), b = r.siguienteFigura(primera: false, con: &d)
+        #expect(a.celdas.count <= tercio)
+        #expect(b.celdas.count >= a.celdas.count)
+    }
+}
+
+@Test func leeLoQueSePuedaDeUnRegistroRaro() throws {
+    let c = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let a = Almacen(carpeta: c)
+    try FileManager.default.createDirectory(at: c, withIntermediateDirectories: true)
+    // Sin «vistas», con una duración imposible, un rato fuera de rango y otro a medias.
+    let raro = #"{"ratos":[{"fecha":100,"antes":44,"despues":-2,"figuras":1},{"fecha":5}],"minutos":0,"futuro":true}"#
+    try Data(raro.utf8).write(to: c.appendingPathComponent("registro.json"))
+    let r = a.leer()
+    #expect(r.ratos.count == 1 && r.ratos.first?.antes == 10 && r.ratos.first?.despues == 0)
+    #expect(r.minutos == 3 && r.vistas.isEmpty)
+    try a.borrar()
 }
 
 @Test func mediasSoloConTresRatos() {

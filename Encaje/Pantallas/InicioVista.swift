@@ -4,9 +4,9 @@ import SwiftUI
 
 struct InicioVista: View {
     @Environment(Estado.self) private var estado
-    @State private var ajustes = false
 
     var body: some View {
+        @Bindable var estado = estado
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
@@ -14,7 +14,7 @@ struct InicioVista: View {
                         Text("¿Te pide el cuerpo mirar el móvil?").font(.titulo(.largeTitle)).accessibilityAddTraits(.isHeader)
                         Text("Encaja piezas unos minutos y mira si se te pasa.").font(.title3).foregroundStyle(Color.suave)
                     }
-                    Button("Encajar \(estado.registro.minutos) minutos") { estado.jugando = true }
+                    Button("Encajar \(estado.registro.minutos) minutos") { estado.empezar() }
                         .buttonStyle(BotonLleno()).accessibilityIdentifier("inicio.empezar")
                     if let m = estado.registro.medias { MediasVista(antes: m.antes, despues: m.despues, ratos: estado.registro.ratos) }
                     NavigationLink { PorQueVista() } label: {
@@ -41,10 +41,10 @@ struct InicioVista: View {
             .foregroundStyle(Color.tinta)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Ajustes", systemImage: "gearshape") { ajustes = true }.accessibilityIdentifier("inicio.ajustes")
+                    Button("Ajustes", systemImage: "gearshape") { estado.ajustes = true }.accessibilityIdentifier("inicio.ajustes")
                 }
             }
-            .sheet(isPresented: $ajustes) { AjustesVista() }
+            .sheet(isPresented: $estado.ajustes, onDismiss: estado.ajustesCerrados) { AjustesVista() }
         }
     }
 }

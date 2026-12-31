@@ -9,6 +9,12 @@ final class Estado {
 
     private(set) var registro: Registro
     var jugando = false
+    var ajustes = false
+    /// Cambia al empezar otro rato sin haber cerrado la pantalla del anterior.
+    private(set) var rato = 0
+    /// El rato en pantalla ya ha enseñado el resultado.
+    var enElFinal = false
+    private var alCerrarAjustes = false
     var falloAlGuardar = false
     private let almacen: Almacen
 
@@ -30,6 +36,10 @@ final class Estado {
         almacen = Almacen(carpeta: carpeta)
         registro = almacen.leer()
         #if DEBUG
+        // Como si a los N segundos llegara la acción de Atajos.
+        if let i = args.firstIndex(of: "-atajo"), i + 1 < args.count, let n = Double(args[i + 1]) {
+            Task { try? await Task.sleep(for: .seconds(n)); empezar() }
+        }
         if args.contains("-ejemplo") {
             for (i, r) in [(8, 5), (6, 5), (9, 6), (7, 3), (7, 6), (8, 4)].enumerated() {
                 registro.apuntar(Rato(fecha: .now.addingTimeInterval(Double(i - 6) * 50_000), antes: r.0, despues: r.1, figuras: 2 + i % 2))
@@ -38,7 +48,17 @@ final class Estado {
         #endif
     }
 
-    func nuevaPartida() -> Partida {
+    /// Desde el botón o desde Atajos, esté lo que esté en pantalla.
+    func empezar() {
+        // Con la hoja de Ajustes abierta iOS no enseña el rato: primero se cierra.
+        if ajustes { alCerrarAjustes = true; ajustes = false; return }
+        if jugando, enElFinal { rato += 1 }
+        enElFinal = false
+        jugando = true
+    }
+    func ajustesCerrados() { if alCerrarAjustes { alCerrarAjustes = false; empezar() } }
+
+    func nuevaPartida(primera: Bool) -> Partida {
         var r = registro
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-fijo") {
@@ -47,7 +67,7 @@ final class Estado {
         }
         #endif
         var azar = SystemRandomNumberGenerator()
-        let f = r.siguienteFigura(con: &azar)
+        let f = r.siguienteFigura(primera: primera, con: &azar)
         cambiar(a: r)
         return Partida(Rompecabezas(f, con: &azar))
     }

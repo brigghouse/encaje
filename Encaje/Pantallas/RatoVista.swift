@@ -23,7 +23,7 @@ struct RatoVista: View {
                 switch paso {
                 case .antes:
                     GanasVista(titulo: "¿Cuántas ganas tienes de mirar el móvil?", boton: "Empezar", ganas: $antes) {
-                        partida = estado.nuevaPartida(); paso = .jugar
+                        partida = estado.nuevaPartida(primera: true); paso = .jugar
                     }
                 case .jugar:
                     if let p = Binding($partida) {
@@ -31,12 +31,12 @@ struct RatoVista: View {
                             ProgressView(value: Double(min(jugados, total)), total: Double(total))
                                 .tint(Color.tinta).padding(.horizontal, 24)
                                 .accessibilityLabel("Tiempo").accessibilityValue("\(min(jugados, total)) de \(total) segundos")
-                            JuegoVista(partida: p, acabado: acabado, seguir: siguiente, terminar: { paso = .despues })
+                            JuegoVista(partida: p, acabado: acabado, seguir: siguiente, terminar: acabar)
                         }
                     }
                 case .despues:
                     GanasVista(titulo: "¿Y ahora, cuántas ganas te quedan?", boton: "Apuntar", ganas: $despues) {
-                        estado.apuntar(antes: antes, despues: despues, figuras: figuras); paso = .fin
+                        estado.apuntar(antes: antes, despues: despues, figuras: figuras); paso = .fin; estado.enElFinal = true
                     }
                 case .fin: FinVista(antes: antes, despues: despues, figuras: figuras) { cerrar() }
                 }
@@ -64,7 +64,9 @@ struct RatoVista: View {
         .onChange(of: partida?.completa) { _, si in if si == true { figuras += 1 } }
     }
 
-    private func siguiente() { partida = estado.nuevaPartida() }
+    /// Se parte de lo que se dijo antes: si no se mueve la barra, el resultado es «siguen igual».
+    private func acabar() { despues = antes; paso = .despues }
+    private func siguiente() { partida = estado.nuevaPartida(primera: false) }
 }
 
 private struct GanasVista: View {
@@ -116,7 +118,7 @@ private struct FinVista: View {
                     .font(.system(size: 88, weight: .semibold, design: .serif)).monospacedDigit().minimumScaleFactor(0.5)
                     .accessibilityElement(children: .ignore).accessibilityLabel("De \(antes) a \(despues)").accessibilityIdentifier("fin.cifras")
                     Text(detalle).font(.title3)
-                    Text(figuras == 1 ? "Has completado 1 figura." : "Has completado \(figuras) figuras.").foregroundStyle(Color.suave)
+                    if figuras > 0 { Text(figuras == 1 ? "Has completado 1 figura." : "Has completado \(figuras) figuras.").foregroundStyle(Color.suave) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(24)
             }

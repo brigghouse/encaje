@@ -1,3 +1,4 @@
+import Nucleo
 import SwiftUI
 
 struct AjustesVista: View {
@@ -10,7 +11,7 @@ struct AjustesVista: View {
             Form {
                 Section {
                     Picker("Duración", selection: Binding(get: { estado.registro.minutos }, set: { estado.ponerMinutos($0) })) {
-                        ForEach([2, 3, 5], id: \.self) { Text("\($0) minutos") }
+                        ForEach(Registro.duraciones, id: \.self) { Text("\($0) minutos") }
                     }
                 } footer: { Text("En el estudio jugaron tres minutos.") }
                 Section {
@@ -28,7 +29,7 @@ struct AjustesVista: View {
             .alert("¿Borrar todo?", isPresented: $preguntar) {
                 Button("Borrar", role: .destructive) { estado.borrarTodo() }
                 Button("Cancelar", role: .cancel) {}
-            } message: { Text("Se borran todos los ratos apuntados. No se puede deshacer.") }
+            } message: { Text("Se borran los ratos apuntados y tus ajustes. No se puede deshacer.") }
         }
     }
 }

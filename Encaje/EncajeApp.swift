@@ -21,7 +21,7 @@ struct RaizVista: View {
     var body: some View {
         @Bindable var estado = estado
         InicioVista()
-            .fullScreenCover(isPresented: $estado.jugando) { RatoVista() }
+            .fullScreenCover(isPresented: $estado.jugando) { RatoVista().id(estado.rato) }
             .alert("No se ha podido guardar", isPresented: $estado.falloAlGuardar) {
                 Button("Vale", role: .cancel) {}
             } message: {

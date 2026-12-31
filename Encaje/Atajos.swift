@@ -7,7 +7,7 @@ struct EmpezarRato: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        Estado.compartido.jugando = true
+        Estado.compartido.empezar()
         return .result()
     }
 }
