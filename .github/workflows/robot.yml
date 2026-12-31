@@ -97,7 +97,7 @@ jobs:
         with: { path: "${{ runner.temp }}/iphone/caja", key: "iphone1-${{ steps.m.outputs.clase }}-${{ steps.m.outputs.imagen }}" }
       - name: Empezar a encender
         run: |
-          mkdir -p "$RUNNER_TEMP/iphone"
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"; mkdir -p "$RUNNER_TEMP/iphone"
           nohup python3 Pruebas/robot/encender.py prepara > "$RUNNER_TEMP/iphone/encender.log" 2>&1 &
       - id: app
         uses: ./.github/actions/app

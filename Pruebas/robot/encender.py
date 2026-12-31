@@ -77,7 +77,7 @@ def pon_serve():
 
 def prepara():
     modelo, idioma = os.environ["MODELO"], os.environ["IDIOMA"]; todo = time.monotonic(); TEMP.mkdir(parents=True, exist_ok=True)
-    x = manda("bash", "-c", "ls -d /Applications/Xcode_*.app | sort -V | tail -1"); manda("sudo", "xcode-select", "-s", x)
+    x = manda("xcode-select", "-p")      # lo elige el flujo antes de llegar aquí: cambiarlo dos veces a la vez falla
     fallo = []
     def npm():
         try: pon_serve()
