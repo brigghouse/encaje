@@ -81,58 +81,86 @@ struct JuegoVista: View {
 
     private func mover(_ f: () -> Void) { if quieto { f() } else { withAnimation(.snappy(duration: 0.25), f) } }
 
+    private func centro(_ p: Pieza, _ m: Medidas, _ t: CGSize) -> CGPoint {
+        // En la mano va por encima del dedo, para que se vea dónde cae.
+        if let a = arrastre, a.id == p.id { return CGPoint(x: a.punto.x, y: a.punto.y - t.height / 2 - 28) }
+        guard let o = partida.puestas[p.id] else { return m.hueco(p.id) }
+        let x: CGFloat = m.origen.x + CGFloat(o.x) * m.lado + t.width / 2
+        let y: CGFloat = m.origen.y + CGFloat(o.y) * m.lado + t.height / 2
+        return CGPoint(x: x, y: y)
+    }
+
     private func pieza(_ p: Pieza, _ m: Medidas) -> some View {
         let f = partida.forma(p.id)
         let enMano = arrastre?.id == p.id
-        let puesta = partida.puestas[p.id]
-        let l = enMano || puesta != nil ? m.lado : m.ladoMesa
-        let ancho = l * CGFloat(f.ancho), alto = l * CGFloat(f.alto)
-        let centro: CGPoint = if enMano, let a = arrastre {
-            // Por encima del dedo, para que se vea dónde cae.
-            CGPoint(x: a.punto.x, y: a.punto.y - alto / 2 - 28)
-        } else if let o = puesta {
-            CGPoint(x: m.origen.x + CGFloat(o.x) * l + ancho / 2, y: m.origen.y + CGFloat(o.y) * l + alto / 2)
-        } else { m.hueco(p.id) }
-
-        return Contorno(celdas: f.celdas)
-            .fill(Color.barros[p.id % Color.barros.count])
-            .frame(width: ancho, height: alto)
-            .shadow(color: .black.opacity(enMano ? 0.3 : 0), radius: 10, y: 6)
-            .padding(max(0, (48 - min(ancho, alto)) / 2))
-            .contentShape(.rect)
-            .position(centro)
-            .zIndex(enMano ? 2 : (puesta == nil ? 1 : 0))
-            .onTapGesture {
-                guard !partida.completa else { return }
-                toques += 1
-                mover { if puesta != nil { partida.quitar(p.id) } else { partida.girar(p.id) } }
-            }
-            .gesture(
-                DragGesture(minimumDistance: 6, coordinateSpace: .named("mesa"))
-                    .onChanged { v in
-                        guard !partida.completa || enMano else { return }
-                        if !enMano { mover { partida.quitar(p.id); arrastre = (p.id, v.location) } } else { arrastre = (p.id, v.location) }
-                    }
-                    .onEnded { v in
-                        guard arrastre?.id == p.id else { return }
-                        let a = m.lado * CGFloat(f.ancho), h = m.lado * CGFloat(f.alto)
-                        let x = (v.location.x - a / 2 - m.origen.x) / m.lado, y = (v.location.y - h - 28 - m.origen.y) / m.lado
-                        mover { soltar(p.id, x, y); arrastre = nil }
-                    }
-            )
+        let puesta = partida.puestas[p.id] != nil
+        let l: CGFloat = enMano || puesta ? m.lado : m.ladoMesa
+        let t = CGSize(width: l * CGFloat(f.ancho), height: l * CGFloat(f.alto))
+        let nombre = "Pieza \(p.id + 1), \(f.celdas.count) cuadros, " + (puesta ? "puesta" : "en la mesa")
+        return PiezaVista(forma: f, color: Color.barros[p.id % Color.barros.count], medida: t, enMano: enMano)
+            .position(centro(p, m, t))
+            .zIndex(enMano ? 2 : (puesta ? 0 : 1))
+            .onTapGesture { tocar(p.id, puesta) }
+            .gesture(arrastrar(p.id, f, m))
             .accessibilityElement()
-            .accessibilityLabel("Pieza \(p.id + 1), \(f.celdas.count) cuadros, \(puesta == nil ? "en la mesa" : "puesta")")
+            .accessibilityLabel(nombre)
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("pieza.\(p.id)")
             .accessibilityAction(named: "Colocar en su sitio") { partida.pista(p.id) }
     }
 
+    private func tocar(_ id: Int, _ puesta: Bool) {
+        guard !partida.completa else { return }
+        toques += 1
+        mover { if puesta { partida.quitar(id) } else { partida.girar(id) } }
+    }
+
+    private func arrastrar(_ id: Int, _ f: Forma, _ m: Medidas) -> some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: .named("mesa"))
+            .onChanged { v in
+                if arrastre?.id == id { arrastre = (id, v.location); return }
+                guard !partida.completa, arrastre == nil else { return }
+                mover { partida.quitar(id); arrastre = (id, v.location) }
+            }
+            .onEnded { v in
+                guard arrastre?.id == id else { return }
+                let ancho: CGFloat = m.lado * CGFloat(f.ancho), alto: CGFloat = m.lado * CGFloat(f.alto)
+                let x: CGFloat = (v.location.x - ancho / 2 - m.origen.x) / m.lado
+                let y: CGFloat = (v.location.y - alto - 28 - m.origen.y) / m.lado
+                mover { soltar(id, x, y); arrastre = nil }
+            }
+    }
+
     /// Prueba el cuadro más cercano y, si no cabe, los de alrededor a menos de un cuadro de distancia.
     private func soltar(_ id: Int, _ x: CGFloat, _ y: CGFloat) {
-        let cerca = (Int(x.rounded(.down)) - 1...Int(x.rounded(.down)) + 2).flatMap { i in (Int(y.rounded(.down)) - 1...Int(y.rounded(.down)) + 2).map { Celda(i, $0) } }
-            .map { ($0, hypot(CGFloat($0.x) - x, CGFloat($0.y) - y)) }
-            .filter { $0.1 < 0.9 }.sorted { $0.1 < $1.1 }
-        for (c, _) in cerca where partida.poner(id, en: c) { return }
+        var cerca: [(celda: Celda, lejos: CGFloat)] = []
+        let cx = Int(x.rounded()), cy = Int(y.rounded())
+        for i in (cx - 1)...(cx + 1) {
+            for j in (cy - 1)...(cy + 1) {
+                let d: CGFloat = hypot(CGFloat(i) - x, CGFloat(j) - y)
+                if d < 0.9 { cerca.append((Celda(i, j), d)) }
+            }
+        }
+        cerca.sort { $0.lejos < $1.lejos }
+        for c in cerca where partida.poner(id, en: c.celda) { return }
+    }
+}
+
+private struct PiezaVista: View {
+    let forma: Forma
+    let color: Color
+    let medida: CGSize
+    let enMano: Bool
+
+    var body: some View {
+        // Aunque la pieza sea pequeña, el dedo tiene al menos 48 puntos.
+        let aire: CGFloat = max(0, (48 - min(medida.width, medida.height)) / 2)
+        Contorno(celdas: forma.celdas)
+            .fill(color)
+            .frame(width: medida.width, height: medida.height)
+            .shadow(color: .black.opacity(enMano ? 0.3 : 0), radius: 10, y: 6)
+            .padding(aire)
+            .contentShape(.rect)
     }
 }
 
