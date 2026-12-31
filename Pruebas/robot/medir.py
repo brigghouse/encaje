@@ -83,7 +83,8 @@ def mide(foto, m):
         x, y, w, h = t["caja"]; trozo = im.crop((round(x * e), round(y * e), round((x + w) * e), round((y + h) * e))); r = contraste(trozo)
         if r is None: continue
         icono = t["tipo"] in ("Button", "Link") and w < 70 and h < 70
-        n = max(1, len([f for f in renglones(*tinta(trozo)) if f[1] - f[0] > 4 * e])); pide = GRANDE if icono or h / n >= 29 else MINIMO
+        alto = max((f[1] - f[0] for f in renglones(*tinta(trozo))), default=0) / e      # una letra de 24 puntos mide unos 17 de alto sin contar rabillos
+        pide = GRANDE if icono or alto >= 17 else MINIMO
         if r < pide * .97: sal.append(("poco contraste", f"«{t['texto'][:60]}» {r:.1f} a 1, hacen falta {pide:.1f}"))
         if not t["texto"].rstrip().endswith(("…", "...")) and cortado(trozo): sal.append(("texto cortado" + grande, f"«{t['texto'][:80]}»"))
     return sorted(set(sal))

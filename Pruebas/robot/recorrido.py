@@ -127,8 +127,10 @@ def _haz(s, orden, todo, a, b, idioma, escenas):
         s.punto = [round(punto[0], 1), round(punto[1], 1)]
         antes = s.huella(); s.toca(punto); s.quieto(5)
         if antes and s.huella() == antes:      # el primer toque se pierde a veces si la app aún se está abriendo
-            time.sleep(LENTO)
-            if s.huella() != antes: s.quieto(5); return "tardó en responder"      # iba lento, no se había perdido: otro toque lo desharía
+            # ¿Se perdió o la app va lenta? La app contesta a la lectura cuando ha acabado con lo anterior: si después de
+            # leer ha cambiado, el toque había llegado y otro lo desharía.
+            s.lee(); time.sleep(.5 * LENTO)
+            if s.huella() != antes: s.quieto(5); return "tardó en responder"
             s.toca(punto); s.quieto(5); return "hicieron falta dos toques"
         return f"{n.tipo} en {n.centro[0]:.0f},{n.centro[1]:.0f} de {s.ancho:.0f}x{s.alto:.0f}"
     elif orden == "quiza":
