@@ -153,8 +153,10 @@ class Sim:
             if n: return n
             time.sleep(.4)
 
-    def quieto(self, seg=6):
-        """Espera a que la pantalla deje de cambiar y dice cuánto ha tardado. Tras un toque, espera antes a que empiece a cambiar."""
+    def quieto(self, seg=6, firme=.3):
+        """Espera a que la pantalla deje de cambiar y dice cuánto ha tardado. Tras un toque, espera antes a que empiece a cambiar.
+
+        «firme» son los segundos seguidos sin cambios que se piden: en un Mac lento la pestaña se marca antes de que llegue su contenido."""
         t = time.monotonic(); fin = t + seg * LENTO
         if self.antes:
             while time.monotonic() < min(fin, t + 1.2 * LENTO) and self.huella() == self.antes: time.sleep(.1)
@@ -163,8 +165,8 @@ class Sim:
         while time.monotonic() < fin:
             ahora = self.huella()
             if ahora is None or ahora != previa: previa, desde = ahora, time.monotonic()
-            elif time.monotonic() - desde >= .3 * LENTO: break
-            if ahora is None or time.monotonic() - t > 1.5 * LENTO:      # un cursor o una animación no paran nunca: se miran los controles
+            elif time.monotonic() - desde >= firme * LENTO: break
+            if ahora is None or time.monotonic() - t > max(1.5, 2 * firme) * LENTO:      # un cursor o una animación no paran nunca: se miran los controles
                 forma = [(n.tipo, n.label, round(n.x), round(n.y)) for n in self.lee()]
                 if forma and forma == arbol: break
                 arbol = forma

@@ -152,7 +152,7 @@ def _haz(s, orden, todo, a, b, idioma, escenas):
     elif orden == "escribe": n = encuentra(a); s.punto = [round(v, 1) for v in n.centro]; s.toca(n); time.sleep(LENTO); s.escribe(b); s.quieto(3)
     elif orden == "baja": s.desliza(.5, .72, .5, .28); s.quieto(3)
     elif orden == "sube": s.desliza(.5, .30, .5, .75); s.quieto(3)
-    elif orden == "captura": s.quieto(3)
+    elif orden == "captura": s.quieto(6, firme=1.2)
     elif orden == "defectos":
         n = s.nodos(); d = sorted(set(defectos(s, n, idioma) + solapes(s, n)))
         if d: raise RuntimeError("; ".join(f"{x}: {y}" for x, y in d[:6]))
