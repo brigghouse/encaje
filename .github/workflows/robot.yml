@@ -10,7 +10,7 @@ on:
       explorar: { description: "minutos de exploración (0: no)", default: "8" }
       args: { description: "argumentos de arranque de la app", default: "" }
       solo: { description: "solo los recorridos que empiecen así (vacío: todos; _robot: el robot se prueba a sí mismo)", default: "" }
-      mac: { description: "macos-15 (iOS 26 y 18, casi sin cola), macos-26 (con cola) o macos-26-intel (lento)", default: "macos-15" }
+      mac: { description: "macos-15 (iOS 18, sin máquinas desde el 31-12), macos-26 (con cola) o macos-26-intel (lento)", default: "macos-26-intel" }
       ios: { description: "versión de iOS, por ejemplo 18 (vacío: la más nueva)", default: "" }
 
 run-name: "robot · ${{ inputs.perfiles }}"

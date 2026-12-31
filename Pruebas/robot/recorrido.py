@@ -29,6 +29,17 @@ def pon_reloj(cuando=None):
     if r.returncode: raise RuntimeError(f"no pude cambiar la hora: {r.stderr[:200]}")
 
 
+def despierta_avisos(s):
+    """El iPhone simulado calcula cuánto falta para un aviso al programarlo y no se entera de que el reloj del Mac ha saltado.
+
+    Se le avisa del cambio y se reinicia solo su servicio de avisos, que al arrancar vuelve a leer los pendientes y a contar.
+    """
+    for x in ("com.apple.system.clock_set", "SignificantTimeChangeNotification"): s.simctl("spawn", s.u, "notifyutil", "-p", x)
+    r = s.simctl("spawn", s.u, "launchctl", "stop", "com.apple.usernotificationsd")
+    if r.returncode: print(f"!! no pude reiniciar los avisos: {(r.stderr or r.stdout)[:200]}", flush=True)
+    time.sleep(2); s.simctl("spawn", s.u, "launchctl", "start", "com.apple.usernotificationsd")
+
+
 def pon_red(hay):
     """Corta las conexiones nuevas del Mac, que son las del iPhone simulado. Las que ya estaban abiertas siguen: así GitHub no pierde este Mac.
     Para la app es un servidor que no contesta. iOS sigue diciendo que hay wifi: no es el modo de avión."""
@@ -197,16 +208,16 @@ def _haz(s, orden, todo, a, b, idioma, escenas):
     elif orden == "vuelve": s.trae()
     elif orden == "mira": return " · ".join(f"{x.tipo[:8]}:{x.nombre[:30]}@{x.centro[0]:.0f},{x.centro[1]:.0f}" for x in s.nodos() if x.nombre and s.visible(x))[:1800]
     elif orden == "hora":
-        h, m = (int(x) for x in todo.split(":")); d = datetime.now().replace(hour=h, minute=m, second=50)
-        pon_reloj(d if d > datetime.now() else d + timedelta(days=1)); habia, antes, t, n = avisos(s, "Delivered"), s.huella(), time.monotonic(), 0
-        while time.monotonic() - t < 15 + 15 * LENTO:      # el aviso se ve unos segundos arriba: se le hace una foto en cuanto cambia la pantalla
+        h, m = (int(x) for x in todo.split(":")); espera = min(50, round(12 * LENTO)); d = datetime.now().replace(hour=h, minute=m, second=60 - espera)
+        pon_reloj(d if d > datetime.now() else d + timedelta(days=1)); despierta_avisos(s); habia, antes, t, n = avisos(s, "Delivered"), s.huella(), time.monotonic(), 0
+        while time.monotonic() - t < espera + 5 + 15 * LENTO:      # el aviso se ve unos segundos arriba: se le hace una foto en cuanto cambia la pantalla
             h = s.huella()
             if h != antes and n < 3: n += 1; s.foto(f"cambia a las {todo} {n}")
             antes = h
             if avisos(s, "Delivered") != habia: s.foto(f"aviso llegado {todo}"); break
             time.sleep(.3)
         s.quieto(4)
-    elif orden == "dias": pon_reloj(datetime.now() + timedelta(days=int(todo))); time.sleep(2)
+    elif orden == "dias": pon_reloj(datetime.now() + timedelta(days=int(todo))); despierta_avisos(s); time.sleep(2)
     elif orden == "programado":
         hay = avisos(s)
         if not any(todo.lower() in x.lower() for x in hay): raise RuntimeError(f"ningún aviso pendiente dice «{todo}»; hay: {hay[:20]}")
