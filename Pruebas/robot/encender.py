@@ -103,28 +103,31 @@ def prepara():
             sim("shutdown", u); (SETS / u / "robot.json").write_text(json.dumps({"ios": rt["buildversion"], "modelo": modelo}))
             COPIA.mkdir(exist_ok=True); manda("cp", "-cR", SETS / u, COPIA / u, exige=False)
     with fase("encendido"): enciende(u)
-    with fase("ajustes"):
-        pon_idioma(u, idioma)      # el guardado ya lo trae; si no, vale para la app
+    def ajustes():
+      with fase("ajustes"):
         sim("ui", u, "appearance", os.environ.get("ASPECTO") or "light"); sim("ui", u, "content_size", os.environ.get("LETRA") or "large")
         sim("status_bar", u, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100")
         # Con el teclado del Mac conectado, el del iPhone no sale en pantalla.
         manda("defaults", "write", "com.apple.iphonesimulator", "ConnectHardwareKeyboard", "-bool", "false")
-    hilo.join()
+    otro = threading.Thread(target=ajustes); otro.start(); hilo.join()
     if fallo: raise fallo[0]
     with fase("serve-sim"):
         try: manda("serve-sim", "--detach", u)
         except RuntimeError: time.sleep(20); manda("serve-sim", "--detach", u)
-    tiempos["total"] = round(time.monotonic() - todo, 1); print(f"{tiempos['total']:7.1f} s  en total, {'recién estrenado' if frio else 'guardado'}", flush=True)
+    otro.join(); tiempos["total"] = round(time.monotonic() - todo, 1); print(f"{tiempos['total']:7.1f} s  en total, {'recién estrenado' if frio else 'guardado'}", flush=True)
     return {"udid": u, "frio": frio, "tiempos": tiempos}
 
 
 def ensayo():
     """Compila la app de ensayo del robot (ensayo/Ensayo.swift) sin proyecto de Xcode."""
-    d = TEMP / "Ensayo.app"; d.mkdir(exist_ok=True); arco = manda("uname", "-m")
+    d = CAJA.parent / "Ensayo.app"; arco = manda("uname", "-m"); fuente = Path(__file__).parent / "ensayo/Ensayo.swift"
+    if (d / "Ensayo.swift").exists() and (d / "Ensayo.swift").read_bytes() == fuente.read_bytes(): return d      # vino con el iPhone guardado
+    d.mkdir(parents=True, exist_ok=True); shutil.copy(fuente, d)
     (d / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "com.ejemplo.ensayo", "CFBundleExecutable": "Ensayo", "CFBundleName": "Ensayo", "CFBundleDisplayName": "Ensayo",
         "CFBundlePackageType": "APPL", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1", "MinimumOSVersion": "26.0", "UIDeviceFamily": [1], "LSRequiresIPhoneOS": True,
+        "CFBundleInfoDictionaryVersion": "6.0", "DTPlatformName": "iphonesimulator", "DTPlatformVersion": "26.5", "DTSDKName": "iphonesimulator26.5",
         "CFBundleSupportedPlatforms": ["iPhoneSimulator"], "UILaunchScreen": {}, "CFBundleDevelopmentRegion": "es"}))
-    manda("xcrun", "-sdk", "iphonesimulator", "swiftc", "-parse-as-library", "-target", f"{arco}-apple-ios26.0-simulator", Path(__file__).parent / "ensayo/Ensayo.swift", "-o", d / "Ensayo")
+    manda("xcrun", "-sdk", "iphonesimulator", "swiftc", "-parse-as-library", "-target", f"{arco}-apple-ios26.0-simulator", fuente, "-o", d / "Ensayo")
     manda("codesign", "-f", "-s", "-", d); return d
 
 
@@ -137,14 +140,22 @@ def acaba(app):
     if registro.exists(): print(registro.read_text(errors="replace"))
     e = json.loads(ESTADO.read_text())
     if e.get("fallo"): sys.exit(f"::error::{e['fallo']}")
+    def deja(**v):
+        with open(os.environ["GITHUB_ENV"], "a") as f: f.write("".join(f"{k}={x}\n" for k, x in v.items()))
+    deja(UDID=e["udid"], FRIO="si" if e["frio"] else "")      # lo primero: aunque la app falle, el iPhone estrenado se guarda
+    print(manda("bash", "-c", "uptime; ps -Aro %cpu,comm | head -16", exige=False))
     guiones = "codigo/Pruebas/recorridos"
     if os.environ.get("SOLO", "").startswith("_robot"):
         with fase("compilar la app de ensayo"): app = ensayo()
         guiones = Path(__file__).parent / "ensayo"
-    with fase("instalar la app"): sim("install", e["udid"], app)
-    b = plistlib.loads((Path(app) / "Info.plist").read_bytes())["CFBundleIdentifier"]
-    with open(os.environ["GITHUB_ENV"], "a") as f: f.write(f"UDID={e['udid']}\nBUNDLE={b}\nFRIO={'si' if e['frio'] else ''}\nGUIONES={guiones}\n")
-    print(manda("bash", "-c", "uptime; ps -Aro %cpu,comm | head -14", exige=False))
+    with fase("instalar la app"):
+        for i in range(3):      # recién encendido, iOS a veces no está listo para instalar
+            try: sim("install", e["udid"], app); break
+            except RuntimeError as x:
+                print(f"!! {x}", flush=True)
+                if i == 2: print(sim("spawn", e["udid"], "log", "show", "--last", "1m", "--style", "compact", "--predicate", 'process == "installd" OR process == "installcoordinationd"', exige=False)[-6000:]); raise
+                time.sleep(20)
+    deja(BUNDLE=plistlib.loads((Path(app) / "Info.plist").read_bytes())["CFBundleIdentifier"], GUIONES=guiones)
 
 
 def guarda():
